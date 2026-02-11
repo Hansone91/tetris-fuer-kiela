@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tetris für Kiela 💕 — von Hans mit Liebe</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Quicksand:wght@300;400;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a0a1e;
+    color: #f0d0e8;
+    font-family: 'Quicksand', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  #heart-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #game-wrapper {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .side-panel {
+    width: 120px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel-box {
+    background: rgba(60, 20, 60, 0.6);
+    border: 2px solid rgba(220, 120, 180, 0.3);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .panel-box h3 {
+    font-family: 'Dancing Script', cursive;
+    color: #f5a0c0;
+    font-size: 15px;
+    margin-bottom: 6px;
+    text-shadow: 0 0 8px rgba(245, 160, 200, 0.5);
+  }
+
+  .panel-box .value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffd700;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+  }
+
+  .preview-canvas { display: block; margin: 0 auto; }
+
+  #board-container {
+    position: relative;
+    border: 3px solid rgba(220, 120, 180, 0.5);
+    border-radius: 8px;
+    box-shadow: 0 0 30px rgba(200, 80, 150, 0.3), inset 0 0 20px rgba(100, 30, 80, 0.4);
+    background: rgba(30, 10, 30, 0.8);
+  }
+
+  #board-canvas { display: block; }
+
+  /* Floating love messages */
+  .float-msg {
+    position: fixed;
+    font-family: 'Dancing Script', cursive;
+    font-size: 26px;
+    color: #ffb0d0;
+    text-shadow: 0 0 15px rgba(255, 150, 200, 0.8);
+    pointer-events: none;
+    z-index: 100;
+    animation: floatUp 2.2s ease-out forwards;
+    white-space: nowrap;
+  }
+
+  @keyframes floatUp {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-120px) scale(1.3); }
+  }
+
+  .piece-msg {
+    position: fixed;
+    font-family: 'Dancing Script', cursive;
+    font-size: 18px;
+    color: #ffd0e8;
+    text-shadow: 0 0 10px rgba(255, 180, 220, 0.8);
+    pointer-events: none;
+    z-index: 90;
+    animation: pieceFade 1.5s ease-out forwards;
+    white-space: nowrap;
+  }
+
+  @keyframes pieceFade {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-60px) scale(1.1); }
+  }
+
+  /* Overlays */
+  .overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 200;
+    background: rgba(20, 5, 25, 0.92);
+    backdrop-filter: blur(6px);
+    overflow-y: auto;
+    padding: 20px;
+  }
+
+  .overlay.hidden { display: none; }
+
+  .overlay h1 {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(28px, 5vw, 48px);
+    color: #f5a0c0;
+    text-shadow: 0 0 20px rgba(245, 160, 200, 0.6);
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  .overlay h2 {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(20px, 4vw, 32px);
+    color: #ffd700;
+    text-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+    margin-bottom: 15px;
+    text-align: center;
+  }
+
+  .overlay p {
+    font-size: clamp(14px, 2.5vw, 18px);
+    color: #e0b0d0;
+    margin-bottom: 6px;
+    max-width: 440px;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .couple-photo {
+    width: clamp(100px, 25vw, 160px);
+    height: clamp(100px, 25vw, 160px);
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid rgba(245, 160, 200, 0.6);
+    box-shadow: 0 0 25px rgba(220, 100, 170, 0.5);
+    margin-bottom: 12px;
+    animation: photoGlow 3s ease-in-out infinite alternate;
+  }
+
+  @keyframes photoGlow {
+    0%   { box-shadow: 0 0 25px rgba(220, 100, 170, 0.4); }
+    100% { box-shadow: 0 0 40px rgba(245, 160, 200, 0.7); }
+  }
+
+  .days-counter {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(16px, 3vw, 22px);
+    color: #ffd700;
+    text-shadow: 0 0 12px rgba(255, 215, 0, 0.4);
+    margin: 8px 0;
+  }
+
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 12px 0;
+    max-width: 380px;
+  }
+
+  .timeline-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: clamp(11px, 1.8vw, 13px);
+    color: #d0a0c0;
+  }
+
+  .timeline-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #f5a0c0;
+    box-shadow: 0 0 6px rgba(245, 160, 200, 0.6);
+    flex-shrink: 0;
+  }
+
+  .timeline-date {
+    color: #ffc0d8;
+    font-weight: 600;
+    min-width: 75px;
+  }
+
+  .btn {
+    margin-top: 18px;
+    padding: 12px 36px;
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(18px, 3vw, 24px);
+    color: #fff;
+    background: linear-gradient(135deg, #c0408a, #8a2060);
+    border: 2px solid rgba(255, 150, 200, 0.4);
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-shadow: 0 0 8px rgba(255, 200, 230, 0.5);
+    box-shadow: 0 0 20px rgba(200, 60, 130, 0.4);
+  }
+
+  .btn:hover, .btn:active {
+    background: linear-gradient(135deg, #d050a0, #a03070);
+    box-shadow: 0 0 30px rgba(220, 80, 160, 0.6);
+    transform: scale(1.05);
+  }
+
+  .sound-toggle {
+    position: fixed;
+    top: 12px; right: 12px;
+    z-index: 300;
+    background: rgba(60, 20, 60, 0.7);
+    border: 2px solid rgba(220, 120, 180, 0.3);
+    border-radius: 50%;
+    width: 40px; height: 40px;
+    font-size: 18px;
+    cursor: pointer;
+    color: #f5a0c0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
+
+  .sound-toggle:hover { background: rgba(80, 30, 80, 0.8); }
+
+  #pause-overlay { z-index: 150; }
+  #pause-overlay h1 { font-size: clamp(28px, 5vw, 40px); }
+
+  .controls-info {
+    margin-top: 15px;
+    font-size: 12px;
+    color: rgba(220, 170, 200, 0.6);
+    text-align: center;
+    line-height: 2;
+  }
+
+  .controls-info kbd {
+    background: rgba(100, 40, 80, 0.6);
+    border: 1px solid rgba(200, 100, 160, 0.4);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 11px;
+  }
+
+  .row-flash {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    background: rgba(255, 200, 230, 0.6);
+    pointer-events: none;
+    z-index: 10;
+    animation: flashRow 0.4s ease-out forwards;
+  }
+
+  @keyframes flashRow {
+    0%   { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Date-specific Easter egg banner */
+  .date-banner {
+    background: linear-gradient(135deg, rgba(200, 60, 130, 0.3), rgba(100, 30, 80, 0.3));
+    border: 1px solid rgba(245, 160, 200, 0.4);
+    border-radius: 10px;
+    padding: 8px 16px;
+    margin: 8px 0;
+    text-align: center;
+    animation: bannerPulse 2s ease-in-out infinite alternate;
+  }
+
+  @keyframes bannerPulse {
+    0%   { border-color: rgba(245, 160, 200, 0.3); }
+    100% { border-color: rgba(255, 215, 0, 0.6); }
+  }
+
+  .date-banner .banner-emoji { font-size: 24px; }
+  .date-banner .banner-text {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(14px, 2.5vw, 18px);
+    color: #ffd700;
+  }
+
+  /* Mobile touch controls */
+  #touch-controls {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0;
+    width: 100%;
+    z-index: 50;
+    padding: 8px;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .touch-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .touch-btn {
+    width: 56px; height: 56px;
+    border-radius: 14px;
+    background: rgba(80, 30, 70, 0.7);
+    border: 2px solid rgba(220, 120, 180, 0.35);
+    color: #f0c0d8;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s;
+  }
+
+  .touch-btn:active { background: rgba(160, 60, 120, 0.7); }
+  .touch-btn.wide { width: 120px; font-size: 14px; font-weight: 600; }
+
+  /* Responsive: mobile layout */
+  @media (max-width: 700px) {
+    #game-wrapper {
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 200px;
+    }
+    .side-panel {
+      flex-direction: row;
+      width: auto;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .side-panel .panel-box { padding: 6px 10px; }
+    .panel-box h3 { font-size: 12px; margin-bottom: 3px; }
+    .panel-box .value { font-size: 16px; }
+    #touch-controls { display: flex; flex-direction: column; gap: 6px; }
+    .right-panel-mobile-hide { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="heart-canvas"></canvas>
+<button class="sound-toggle" id="sound-toggle" title="Sound an/aus">🔊</button>
+
+<!-- ══════ Start Screen ══════ -->
+<div class="overlay" id="start-overlay">
+  <img src="wir.png" alt="Hans & Kiela" class="couple-photo" onerror="this.style.display='none'">
+  <h1>Tetris für Kiela</h1>
+  <h2>von Hans mit Liebe</h2>
+  <div class="days-counter" id="days-counter"></div>
+  <p>Dieses Spiel ist nur für dich, Kiela 💕<br>— Dein Hans</p>
+
+  <div id="date-easter-egg"></div>
+
+  <div class="timeline">
+    <div class="timeline-item"><div class="timeline-dot"></div><span class="timeline-date">13.08.2025</span> Hans schreibt Kiela an 💌</div>
+    <div class="timeline-item"><div class="timeline-dot"></div><span class="timeline-date">17.08.2025</span> Kiela antwortet ♥</div>
+    <div class="timeline-item"><div class="timeline-dot"></div><span class="timeline-date">20.08.2025</span> Erster Videocall 📹</div>
+    <div class="timeline-item"><div class="timeline-dot"></div><span class="timeline-date">01.09.2025</span> Offiziell zusammen 💕</div>
+    <div class="timeline-item"><div class="timeline-dot"></div><span class="timeline-date">01.04.2026</span> Erstes Treffen 🤗</div>
+    <div class="timeline-item"><div class="timeline-dot"></div><span class="timeline-date">19.07.</span> Kielas Geburtstag 🎂</div>
+  </div>
+
+  <button class="btn" id="start-btn">Spielen ♥</button>
+  <div class="controls-info" id="controls-info-desktop">
+    <kbd>←</kbd> <kbd>→</kbd> Bewegen &nbsp;
+    <kbd>↓</kbd> Schneller &nbsp;
+    <kbd>↑</kbd> Drehen<br>
+    <kbd>Leertaste</kbd> Hard Drop &nbsp;
+    <kbd>C</kbd> Hold &nbsp;
+    <kbd>P</kbd> Pause &nbsp;
+    <kbd>M</kbd> Musik
+  </div>
+</div>
+
+<!-- ══════ Game Over Screen ══════ -->
+<div class="overlay hidden" id="gameover-overlay">
+  <img src="wir.png" alt="Hans & Kiela" class="couple-photo" style="width:100px;height:100px;" onerror="this.style.display='none'">
+  <h1>Unser Spiel endet nie, Kiela ♥</h1>
+  <p id="final-score-text"></p>
+  <p id="highscore-text"></p>
+  <p id="gameover-love"></p>
+  <button class="btn" id="restart-btn">Nochmal spielen? 💕</button>
+</div>
+
+<!-- ══════ Pause Screen ══════ -->
+<div class="overlay hidden" id="pause-overlay">
+  <h1>Pause 💕</h1>
+  <p>Hans vermisst dich schon, Kiela!</p>
+  <p style="font-size:14px; margin-top:10px;">Drücke <kbd>P</kbd> oder tippe zum Weiterspielen</p>
+  <button class="btn" id="pause-resume-btn" style="margin-top:15px;">Weiter ♥</button>
+</div>
+
+<!-- ══════ Game UI ══════ -->
+<div id="game-wrapper" style="display:none;">
+  <div class="side-panel">
+    <div class="panel-box">
+      <h3>Hold</h3>
+      <canvas class="preview-canvas" id="hold-canvas" width="100" height="80"></canvas>
+    </div>
+    <div class="panel-box">
+      <h3>Score</h3>
+      <div class="value" id="score-display">0</div>
+    </div>
+    <div class="panel-box">
+      <h3>Level</h3>
+      <div class="value" id="level-display">1</div>
+    </div>
+    <div class="panel-box">
+      <h3>Lines</h3>
+      <div class="value" id="lines-display">0</div>
+    </div>
+    <div class="panel-box">
+      <h3>Highscore</h3>
+      <div class="value" id="highscore-display">0</div>
+    </div>
+  </div>
+
+  <div id="board-container">
+    <canvas id="board-canvas"></canvas>
+  </div>
+
+  <div class="side-panel">
+    <div class="panel-box">
+      <h3>Nächster</h3>
+      <canvas class="preview-canvas" id="next-canvas" width="100" height="80"></canvas>
+    </div>
+    <div class="panel-box right-panel-mobile-hide" style="flex:1;">
+      <h3>Für Kiela 💕</h3>
+      <p style="font-size:12px; color:#d0a0c0; line-height:1.5;" id="love-tip">Jeder Stein ist ein Kuss von Hans</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ Mobile Touch Controls ══════ -->
+<div id="touch-controls">
+  <div class="touch-row">
+    <div class="touch-btn" data-action="rotate">↻</div>
+    <div class="touch-btn wide" data-action="harddrop">⤓ Drop</div>
+    <div class="touch-btn" data-action="hold">H</div>
+  </div>
+  <div class="touch-row">
+    <div class="touch-btn" data-action="left">◀</div>
+    <div class="touch-btn" data-action="down">▼</div>
+    <div class="touch-btn" data-action="right">▶</div>
+    <div class="touch-btn" data-action="pause">⏸</div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  CONSTANTS
+// ═══════════════════════════════════════════
+const COLS = 10, ROWS = 20, BLOCK = 30;
+const BOARD_W = COLS * BLOCK, BOARD_H = ROWS * BLOCK;
+
+const SHAPES = {
+  I: [[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]]],
+  O: [[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[0,1],[1,1]]],
+  T: [[[0,0],[1,0],[2,0],[1,1]],[[0,0],[0,1],[0,2],[1,1]],[[1,0],[0,1],[1,1],[2,1]],[[1,0],[1,1],[1,2],[0,1]]],
+  S: [[[1,0],[2,0],[0,1],[1,1]],[[0,0],[0,1],[1,1],[1,2]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[0,1],[1,1],[1,2]]],
+  Z: [[[0,0],[1,0],[1,1],[2,1]],[[1,0],[0,1],[1,1],[0,2]],[[0,0],[1,0],[1,1],[2,1]],[[1,0],[0,1],[1,1],[0,2]]],
+  J: [[[0,0],[0,1],[1,1],[2,1]],[[0,0],[1,0],[0,1],[0,2]],[[0,0],[1,0],[2,0],[2,1]],[[1,0],[1,1],[0,2],[1,2]]],
+  L: [[[2,0],[0,1],[1,1],[2,1]],[[0,0],[0,1],[0,2],[1,2]],[[0,0],[1,0],[2,0],[0,1]],[[0,0],[1,0],[1,1],[1,2]]]
+};
+
+const COLORS = {
+  I: { fill: '#88d4f0', glow: 'rgba(136,212,240,0.6)' },
+  O: { fill: '#f0e080', glow: 'rgba(240,224,128,0.6)' },
+  T: { fill: '#c890e0', glow: 'rgba(200,144,224,0.6)' },
+  S: { fill: '#90e8a0', glow: 'rgba(144,232,160,0.6)' },
+  Z: { fill: '#f09090', glow: 'rgba(240,144,144,0.6)' },
+  J: { fill: '#90a0f0', glow: 'rgba(144,160,240,0.6)' },
+  L: { fill: '#f0a870', glow: 'rgba(240,168,112,0.6)' }
+};
+
+const LOVE_MSGS = {
+  I: 'Ich liebe dich', O: 'Du & Ich 💕', T: 'Für immer',
+  S: 'Mein Herz', Z: 'Kuss 💋', J: 'Mein Schatz', L: 'Hans ♥ Kiela'
+};
+
+const COMPLIMENTS = [
+  'Kiela, du bist wunderschön!',
+  'Jede Reihe für dich, mein Engel!',
+  'Du machst mein Leben komplett 💕',
+  'Hans liebt Kiela unendlich ♥',
+  'Du bist mein größtes Glück!',
+  'Mein Herz schlägt nur für dich 💕',
+  'Kiela, du bist einzigartig!',
+  'Für dich würde ich alles tun ♥',
+  'Du bist der Sonnenschein in meinem Leben!',
+  'Ich bin so froh, dass es dich gibt 💕',
+  'Meine Kiela, mein ganzes Universum ♥',
+  'Fernbeziehung? Unser Herz kennt keine Distanz!',
+  'Bald halte ich dich in meinen Armen 💕',
+  'The property of Kiela schickt Grüße 😏♥',
+  'Hans gehört nur dir, Kiela 💕',
+  'Kiela\'s property denkt an dich 😏',
+  'Du bist die Beste — in jeder Hinsicht 💕',
+  'Unser erster Videocall hat alles verändert ♥',
+  'Seit dem 1.9. gehört mein Herz nur dir!',
+  'Jeder Tag mit dir ist ein Geschenk 💕'
+];
+
+const LOVE_TIPS = [
+  'Jeder Stein ist ein Kuss von Hans',
+  'Du bist das Beste in meinem Leben',
+  'Dieses Spiel gehört nur dir 💕',
+  'Hans denkt immer an dich',
+  'Unendlich verliebt in dich ♥',
+  'Du & Hans — für immer 💕',
+  'The property of Hans grüßt 😏',
+  'Bald sind wir vereint ♥',
+  'Du bist mein Zuhause 💕',
+  'Fernbeziehung macht uns stärker!'
+];
+
+const GAMEOVER_MSGS = [
+  'Auch wenn das Spiel vorbei ist — unsere Liebe nie! ♥',
+  'Game Over? Nicht für uns, Kiela! 💕',
+  'Hans liebt dich — egal welcher Score ♥',
+  'The property of Hans applaudiert dir 😏💕',
+  'Du bist mein Highscore im Leben, Kiela ♥'
+];
+
+const SCORE_TABLE = [0, 100, 300, 500, 800];
+
+// ═══════════════════════════════════════════
+//  SPECIAL DATES
+// ═══════════════════════════════════════════
+const SPECIAL_DATES = [
+  { m: 8, d: 13, text: 'Heute vor einem Jahr hat Hans dich angeschrieben! 💌', emoji: '💌' },
+  { m: 8, d: 17, text: 'Heute vor einem Jahr hast du geantwortet, Kiela! ♥', emoji: '💬' },
+  { m: 8, d: 20, text: 'Unser erster Videocall-Jahrestag! 📹💕', emoji: '📹' },
+  { m: 9, d: 1,  text: 'Happy Anniversary, Kiela! Heute wurden wir offiziell ein Paar! 💕♥', emoji: '💕' },
+  { m: 4, d: 1,  text: 'HEUTE IST ES SOWEIT! Unser erstes Treffen! 🤗💕♥', emoji: '🤗' },
+  { m: 7, d: 19, text: 'Alles Gute zum Geburtstag, Kiela! 🎂🎉💕 Hans liebt dich!', emoji: '🎂' }
+];
+
+function checkSpecialDate() {
+  const now = new Date();
+  const m = now.getMonth() + 1, d = now.getDate();
+  return SPECIAL_DATES.find(s => s.m === m && s.d === d);
+}
+
+function getDaysTogether() {
+  const start = new Date(2025, 8, 1); // 1. September 2025
+  const now = new Date();
+  const diff = now - start;
+  return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
+}
+
+// ═══════════════════════════════════════════
+//  WEB AUDIO — SOUND ENGINE
+// ═══════════════════════════════════════════
+let audioCtx = null;
+let soundEnabled = true;
+let musicEnabled = true;
+let musicGain = null;
+let musicInterval = null;
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTone(freq, duration, type = 'sine', vol = 0.12, delay = 0) {
+  if (!audioCtx || !soundEnabled) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(audioCtx.currentTime + delay);
+  osc.stop(audioCtx.currentTime + delay + duration);
+}
+
+// Sound effects
+function sfxMove()    { playTone(300, 0.06, 'square', 0.05); }
+function sfxRotate()  { playTone(500, 0.08, 'sine', 0.08); }
+function sfxDrop()    { playTone(150, 0.15, 'triangle', 0.12); }
+function sfxHold()    { playTone(400, 0.1, 'sine', 0.07); playTone(500, 0.1, 'sine', 0.07, 0.05); }
+
+function sfxLineClear(count) {
+  const base = 400;
+  for (let i = 0; i < count; i++) {
+    playTone(base + i * 150, 0.2, 'sine', 0.1, i * 0.08);
+  }
+  playTone(800 + count * 100, 0.4, 'triangle', 0.08, count * 0.08);
+}
+
+function sfxLevelUp() {
+  [523, 659, 784, 1047].forEach((f, i) => playTone(f, 0.15, 'sine', 0.1, i * 0.1));
+}
+
+function sfxGameOver() {
+  [400, 350, 300, 250, 200].forEach((f, i) => playTone(f, 0.3, 'triangle', 0.1, i * 0.15));
+}
+
+function sfxLock() {
+  playTone(200, 0.1, 'square', 0.06);
+}
+
+// ─── Background Music (Loveaholic.mp3) ───
+const bgMusic = new Audio('Loveaholic.mp3');
+bgMusic.loop = true;
+bgMusic.volume = 0.35;
+
+function startMusic() {
+  if (!musicEnabled) return;
+  bgMusic.play().catch(() => {});
+}
+
+function stopMusic() {
+  bgMusic.pause();
+}
+
+function pauseMusic() {
+  bgMusic.pause();
+}
+
+function resumeMusic() {
+  if (!musicEnabled) return;
+  bgMusic.play().catch(() => {});
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  musicEnabled = soundEnabled;
+  document.getElementById('sound-toggle').textContent = soundEnabled ? '🔊' : '🔇';
+  if (!musicEnabled) { pauseMusic(); }
+  else if (gameRunning && !gamePaused) { resumeMusic(); }
+}
+
+document.getElementById('sound-toggle').addEventListener('click', toggleSound);
+
+// ═══════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════
+let board = [];
+let current = null;
+let nextPiece = null;
+let holdPiece = null;
+let holdUsed = false;
+let score = 0;
+let level = 1;
+let lines = 0;
+let highscore = parseInt(localStorage.getItem('kiela-tetris-highscore')) || 0;
+let gameRunning = false;
+let gamePaused = false;
+let dropTimer = 0;
+let lastTime = 0;
+let bag = [];
+let animatingRows = false;
+let prevLevel = 1;
+
+// ═══════════════════════════════════════════
+//  CANVAS SETUP
+// ═══════════════════════════════════════════
+const boardCanvas = document.getElementById('board-canvas');
+const boardCtx = boardCanvas.getContext('2d');
+boardCanvas.width = BOARD_W;
+boardCanvas.height = BOARD_H;
+
+const nextCanvas = document.getElementById('next-canvas');
+const nextCtx = nextCanvas.getContext('2d');
+const holdCanvas = document.getElementById('hold-canvas');
+const holdCtx = holdCanvas.getContext('2d');
+
+const heartCanvas = document.getElementById('heart-canvas');
+const heartCtx = heartCanvas.getContext('2d');
+heartCanvas.width = window.innerWidth;
+heartCanvas.height = window.innerHeight;
+
+window.addEventListener('resize', () => {
+  heartCanvas.width = window.innerWidth;
+  heartCanvas.height = window.innerHeight;
+});
+
+// ═══════════════════════════════════════════
+//  HEART PARTICLES
+// ═══════════════════════════════════════════
+class Heart {
+  constructor() { this.reset(); this.y = Math.random() * heartCanvas.height; }
+  reset() {
+    this.x = Math.random() * heartCanvas.width;
+    this.y = heartCanvas.height + 20;
+    this.size = 8 + Math.random() * 14;
+    this.speed = 0.3 + Math.random() * 0.7;
+    this.opacity = 0.12 + Math.random() * 0.2;
+    this.wobble = Math.random() * Math.PI * 2;
+    this.wobbleSpeed = 0.01 + Math.random() * 0.02;
+    this.hue = 330 + Math.random() * 30;
+  }
+  update() {
+    this.y -= this.speed;
+    this.wobble += this.wobbleSpeed;
+    this.x += Math.sin(this.wobble) * 0.5;
+    if (this.y < -30) this.reset();
+  }
+  draw(ctx) {
+    ctx.save();
+    ctx.globalAlpha = this.opacity;
+    ctx.fillStyle = `hsl(${this.hue}, 80%, 70%)`;
+    ctx.translate(this.x, this.y);
+    ctx.beginPath();
+    const s = this.size;
+    ctx.moveTo(0, s * 0.3);
+    ctx.bezierCurveTo(-s * 0.5, -s * 0.3, -s, s * 0.1, 0, s);
+    ctx.bezierCurveTo(s, s * 0.1, s * 0.5, -s * 0.3, 0, s * 0.3);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+const hearts = [];
+for (let i = 0; i < 25; i++) hearts.push(new Heart());
+
+function animateHearts() {
+  heartCtx.clearRect(0, 0, heartCanvas.width, heartCanvas.height);
+  hearts.forEach(h => { h.update(); h.draw(heartCtx); });
+  requestAnimationFrame(animateHearts);
+}
+animateHearts();
+
+// ═══════════════════════════════════════════
+//  7-BAG RANDOMIZER
+// ═══════════════════════════════════════════
+function fillBag() {
+  bag = ['I','O','T','S','Z','J','L'];
+  for (let i = bag.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [bag[i], bag[j]] = [bag[j], bag[i]];
+  }
+}
+
+function nextFromBag() {
+  if (bag.length === 0) fillBag();
+  return bag.pop();
+}
+
+// ═══════════════════════════════════════════
+//  PIECE MANAGEMENT
+// ═══════════════════════════════════════════
+function createPiece(type) {
+  return { type, rotation: 0, x: Math.floor(COLS / 2) - (type === 'I' ? 2 : type === 'O' ? 1 : 1), y: 0 };
+}
+
+function getBlocks(piece) {
+  return SHAPES[piece.type][piece.rotation].map(([bx, by]) => [piece.x + bx, piece.y + by]);
+}
+
+function isValid(piece) {
+  return getBlocks(piece).every(([x, y]) => x >= 0 && x < COLS && y < ROWS && (y < 0 || !board[y][x]));
+}
+
+function spawnPiece() {
+  current = nextPiece ? { ...nextPiece } : createPiece(nextFromBag());
+  nextPiece = createPiece(nextFromBag());
+  holdUsed = false;
+  if (!isValid(current)) { gameOver(); return; }
+  drawNextPreview();
+}
+
+// ═══════════════════════════════════════════
+//  BOARD LOGIC
+// ═══════════════════════════════════════════
+function initBoard() {
+  board = [];
+  for (let r = 0; r < ROWS; r++) board.push(new Array(COLS).fill(null));
+}
+
+function lockPiece() {
+  getBlocks(current).forEach(([x, y]) => { if (y >= 0) board[y][x] = current.type; });
+  sfxLock();
+  showPieceMessage(current);
+  checkRows();
+}
+
+function checkRows() {
+  const fullRows = [];
+  for (let r = 0; r < ROWS; r++) {
+    if (board[r].every(cell => cell !== null)) fullRows.push(r);
+  }
+  if (fullRows.length === 0) return;
+
+  animatingRows = true;
+  sfxLineClear(fullRows.length);
+
+  fullRows.forEach(r => {
+    const flash = document.createElement('div');
+    flash.className = 'row-flash';
+    const container = document.getElementById('board-container');
+    flash.style.top = (r * BLOCK) + 'px';
+    flash.style.height = BLOCK + 'px';
+    container.appendChild(flash);
+    setTimeout(() => flash.remove(), 400);
+  });
+
+  setTimeout(() => {
+    fullRows.sort((a, b) => b - a).forEach(r => {
+      board.splice(r, 1);
+      board.unshift(new Array(COLS).fill(null));
+    });
+
+    const n = fullRows.length;
+    score += SCORE_TABLE[n] * level;
+    lines += n;
+    prevLevel = level;
+    level = Math.floor(lines / 10) + 1;
+
+    if (level > prevLevel) sfxLevelUp();
+
+    updateDisplay();
+    showCompliment();
+    document.getElementById('love-tip').textContent = LOVE_TIPS[Math.floor(Math.random() * LOVE_TIPS.length)];
+    animatingRows = false;
+  }, 300);
+}
+
+// ═══════════════════════════════════════════
+//  GHOST, HOLD, MOVEMENT
+// ═══════════════════════════════════════════
+function getGhostY() {
+  let gy = current.y;
+  while (true) {
+    const test = { ...current, y: gy + 1 };
+    if (!isValid(test)) break;
+    gy++;
+  }
+  return gy;
+}
+
+function doHold() {
+  if (holdUsed) return;
+  holdUsed = true;
+  sfxHold();
+  if (holdPiece) {
+    const tmp = holdPiece;
+    holdPiece = current.type;
+    current = createPiece(tmp);
+  } else {
+    holdPiece = current.type;
+    spawnPiece();
+  }
+  drawHoldPreview();
+}
+
+function moveLeft() {
+  const test = { ...current, x: current.x - 1 };
+  if (isValid(test)) { current.x--; sfxMove(); }
+}
+
+function moveRight() {
+  const test = { ...current, x: current.x + 1 };
+  if (isValid(test)) { current.x++; sfxMove(); }
+}
+
+function moveDown() {
+  const test = { ...current, y: current.y + 1 };
+  if (isValid(test)) { current.y++; return true; }
+  return false;
+}
+
+function hardDrop() {
+  let dropped = 0;
+  while (true) {
+    const test = { ...current, y: current.y + 1 };
+    if (!isValid(test)) break;
+    current.y++;
+    dropped++;
+  }
+  score += dropped * 2;
+  sfxDrop();
+  updateDisplay();
+  lockPiece();
+  spawnPiece();
+}
+
+function rotate() {
+  const newRot = (current.rotation + 1) % 4;
+  const test = { ...current, rotation: newRot };
+  if (isValid(test)) { current.rotation = newRot; sfxRotate(); return; }
+  const kicks = [[-1,0],[1,0],[-2,0],[2,0],[0,-1],[0,-2],[-1,-1],[1,-1]];
+  for (const [kx, ky] of kicks) {
+    const kicked = { ...test, x: test.x + kx, y: test.y + ky };
+    if (isValid(kicked)) {
+      current.rotation = newRot;
+      current.x += kx;
+      current.y += ky;
+      sfxRotate();
+      return;
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+//  DRAWING
+// ═══════════════════════════════════════════
+function drawBlock(ctx, x, y, type, alpha = 1, size = BLOCK) {
+  const c = COLORS[type];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.shadowColor = c.glow;
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = c.fill;
+  ctx.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.fillRect(x * size + 2, y * size + 2, size - 4, 3);
+  ctx.fillRect(x * size + 2, y * size + 2, 3, size - 4);
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  ctx.fillRect(x * size + 1, y * size + size - 3, size - 2, 2);
+  ctx.fillRect(x * size + size - 3, y * size + 1, 2, size - 2);
+  ctx.restore();
+}
+
+function drawBoard() {
+  boardCtx.clearRect(0, 0, BOARD_W, BOARD_H);
+  boardCtx.strokeStyle = 'rgba(100, 50, 80, 0.2)';
+  boardCtx.lineWidth = 0.5;
+  for (let c = 0; c <= COLS; c++) {
+    boardCtx.beginPath(); boardCtx.moveTo(c * BLOCK, 0); boardCtx.lineTo(c * BLOCK, BOARD_H); boardCtx.stroke();
+  }
+  for (let r = 0; r <= ROWS; r++) {
+    boardCtx.beginPath(); boardCtx.moveTo(0, r * BLOCK); boardCtx.lineTo(BOARD_W, r * BLOCK); boardCtx.stroke();
+  }
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (board[r][c]) drawBlock(boardCtx, c, r, board[r][c]);
+
+  if (!current) return;
+
+  // Ghost
+  const ghostY = getGhostY();
+  SHAPES[current.type][current.rotation].forEach(([bx, by]) => {
+    const gx = current.x + bx, gy = ghostY + by;
+    if (gy >= 0) drawBlock(boardCtx, gx, gy, current.type, 0.2);
+  });
+
+  // Current
+  getBlocks(current).forEach(([x, y]) => { if (y >= 0) drawBlock(boardCtx, x, y, current.type); });
+}
+
+function drawPreview(ctx, canvas, type) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!type) return;
+  const blocks = SHAPES[type][0];
+  const minX = Math.min(...blocks.map(b => b[0]));
+  const maxX = Math.max(...blocks.map(b => b[0]));
+  const minY = Math.min(...blocks.map(b => b[1]));
+  const maxY = Math.max(...blocks.map(b => b[1]));
+  const w = maxX - minX + 1, h = maxY - minY + 1;
+  const pb = 20;
+  const offX = (canvas.width - w * pb) / 2 / pb - minX;
+  const offY = (canvas.height - h * pb) / 2 / pb - minY;
+  blocks.forEach(([bx, by]) => {
+    const c = COLORS[type];
+    ctx.save();
+    ctx.shadowColor = c.glow; ctx.shadowBlur = 6; ctx.fillStyle = c.fill;
+    ctx.fillRect((bx + offX) * pb + 1, (by + offY) * pb + 1, pb - 2, pb - 2);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillRect((bx + offX) * pb + 2, (by + offY) * pb + 2, pb - 4, 2);
+    ctx.restore();
+  });
+}
+
+function drawNextPreview() { drawPreview(nextCtx, nextCanvas, nextPiece ? nextPiece.type : null); }
+function drawHoldPreview() { drawPreview(holdCtx, holdCanvas, holdPiece); }
+
+function updateDisplay() {
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('level-display').textContent = level;
+  document.getElementById('lines-display').textContent = lines;
+  document.getElementById('highscore-display').textContent = Math.max(highscore, score);
+}
+
+// ═══════════════════════════════════════════
+//  FLOATING MESSAGES
+// ═══════════════════════════════════════════
+function showCompliment() {
+  const msg = COMPLIMENTS[Math.floor(Math.random() * COMPLIMENTS.length)];
+  const el = document.createElement('div');
+  el.className = 'float-msg';
+  el.textContent = msg;
+  el.style.left = Math.max(10, window.innerWidth / 2 - 160) + 'px';
+  el.style.top = (window.innerHeight / 2) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2300);
+}
+
+function showPieceMessage(piece) {
+  const msg = LOVE_MSGS[piece.type];
+  const blocks = getBlocks(piece);
+  const avgX = blocks.reduce((s, b) => s + b[0], 0) / blocks.length;
+  const avgY = blocks.reduce((s, b) => s + b[1], 0) / blocks.length;
+  const boardRect = boardCanvas.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'piece-msg';
+  el.textContent = msg;
+  el.style.left = (boardRect.left + avgX * BLOCK) + 'px';
+  el.style.top = (boardRect.top + avgY * BLOCK) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+}
+
+// ═══════════════════════════════════════════
+//  GAME FLOW
+// ═══════════════════════════════════════════
+function getDropInterval() { return Math.max(50, 800 - (level - 1) * 60); }
+
+function gameLoop(time) {
+  if (!gameRunning || gamePaused) {
+    lastTime = time;
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+  if (animatingRows) {
+    lastTime = time;
+    drawBoard();
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+  const delta = time - lastTime;
+  lastTime = time;
+  dropTimer += delta;
+  if (dropTimer >= getDropInterval()) {
+    dropTimer = 0;
+    if (!moveDown()) { lockPiece(); spawnPiece(); }
+  }
+  drawBoard();
+  requestAnimationFrame(gameLoop);
+}
+
+function startGame() {
+  initAudio();
+  initBoard();
+  score = 0; level = 1; lines = 0; prevLevel = 1;
+  holdPiece = null; holdUsed = false;
+  bag = []; fillBag();
+  nextPiece = null; current = null;
+  animatingRows = false;
+
+  updateDisplay();
+  drawHoldPreview();
+  spawnPiece();
+
+  gameRunning = true;
+  gamePaused = false;
+  dropTimer = 0;
+  lastTime = performance.now();
+
+  document.getElementById('start-overlay').classList.add('hidden');
+  document.getElementById('gameover-overlay').classList.add('hidden');
+  document.getElementById('game-wrapper').style.display = 'flex';
+
+  bgMusic.currentTime = 0;
+  startMusic();
+  requestAnimationFrame(gameLoop);
+}
+
+function gameOver() {
+  gameRunning = false;
+  pauseMusic();
+  sfxGameOver();
+
+  if (score > highscore) {
+    highscore = score;
+    localStorage.setItem('kiela-tetris-highscore', highscore);
+  }
+
+  document.getElementById('final-score-text').textContent = `Dein Score: ${score} — Level ${level}`;
+  document.getElementById('highscore-text').textContent = `Highscore: ${highscore}`;
+  document.getElementById('gameover-love').textContent = GAMEOVER_MSGS[Math.floor(Math.random() * GAMEOVER_MSGS.length)];
+  document.getElementById('gameover-overlay').classList.remove('hidden');
+}
+
+function togglePause() {
+  if (!gameRunning) return;
+  gamePaused = !gamePaused;
+  document.getElementById('pause-overlay').classList.toggle('hidden', !gamePaused);
+  if (gamePaused) { pauseMusic(); }
+  else { lastTime = performance.now(); resumeMusic(); }
+}
+
+// ═══════════════════════════════════════════
+//  KEYBOARD INPUT
+// ═══════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  // M for music toggle anywhere
+  if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }
+
+  if (!gameRunning) return;
+  if (gamePaused && e.key !== 'p' && e.key !== 'P') return;
+
+  switch (e.key) {
+    case 'ArrowLeft':  e.preventDefault(); moveLeft(); break;
+    case 'ArrowRight': e.preventDefault(); moveRight(); break;
+    case 'ArrowDown':  e.preventDefault(); if (moveDown()) { score += 1; updateDisplay(); } break;
+    case 'ArrowUp':    e.preventDefault(); rotate(); break;
+    case ' ':          e.preventDefault(); hardDrop(); break;
+    case 'c': case 'C': e.preventDefault(); doHold(); break;
+    case 'p': case 'P': e.preventDefault(); togglePause(); break;
+  }
+});
+
+// ═══════════════════════════════════════════
+//  TOUCH INPUT (mobile)
+// ═══════════════════════════════════════════
+// Swipe detection on board
+let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+
+boardCanvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  initAudio();
+  const t = e.touches[0];
+  touchStartX = t.clientX;
+  touchStartY = t.clientY;
+  touchStartTime = Date.now();
+}, { passive: false });
+
+boardCanvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (!gameRunning || gamePaused) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchStartX;
+  const dy = t.clientY - touchStartY;
+  const dt = Date.now() - touchStartTime;
+  const absDx = Math.abs(dx), absDy = Math.abs(dy);
+
+  if (absDx < 15 && absDy < 15 && dt < 300) {
+    // Tap = rotate
+    rotate();
+  } else if (absDy > absDx && dy < -40) {
+    // Swipe up = hard drop
+    hardDrop();
+  } else if (absDy > absDx && dy > 40) {
+    // Swipe down = soft drop
+    if (moveDown()) { score += 1; updateDisplay(); }
+  } else if (absDx > absDy && dx < -30) {
+    moveLeft();
+  } else if (absDx > absDy && dx > 30) {
+    moveRight();
+  }
+}, { passive: false });
+
+// On-screen buttons
+document.querySelectorAll('.touch-btn').forEach(btn => {
+  const action = btn.dataset.action;
+
+  function doAction() {
+    initAudio();
+    if (!gameRunning && action !== 'pause') return;
+    if (gamePaused && action !== 'pause') return;
+    switch (action) {
+      case 'left':     moveLeft(); break;
+      case 'right':    moveRight(); break;
+      case 'down':     if (moveDown()) { score += 1; updateDisplay(); } break;
+      case 'rotate':   rotate(); break;
+      case 'harddrop': hardDrop(); break;
+      case 'hold':     doHold(); break;
+      case 'pause':    togglePause(); break;
+    }
+  }
+
+  btn.addEventListener('touchstart', e => { e.preventDefault(); doAction(); }, { passive: false });
+  btn.addEventListener('mousedown', e => { e.preventDefault(); doAction(); });
+
+  // Repeat for left/right/down on hold
+  let repeatTimer = null;
+  if (action === 'left' || action === 'right' || action === 'down') {
+    btn.addEventListener('touchstart', () => {
+      repeatTimer = setInterval(doAction, 100);
+    }, { passive: true });
+    btn.addEventListener('touchend', () => { clearInterval(repeatTimer); });
+    btn.addEventListener('touchcancel', () => { clearInterval(repeatTimer); });
+  }
+});
+
+// Pause resume button
+document.getElementById('pause-resume-btn').addEventListener('click', () => {
+  if (gamePaused) togglePause();
+});
+
+// ═══════════════════════════════════════════
+//  BUTTONS & INIT
+// ═══════════════════════════════════════════
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('restart-btn').addEventListener('click', startGame);
+
+// Days counter
+const days = getDaysTogether();
+if (days > 0) {
+  document.getElementById('days-counter').textContent = `${days} Tage zusammen 💕`;
+} else {
+  document.getElementById('days-counter').textContent = 'Bald für immer zusammen 💕';
+}
+
+// Easter egg for special dates
+const specialDate = checkSpecialDate();
+if (specialDate) {
+  const banner = document.getElementById('date-easter-egg');
+  banner.innerHTML = `<div class="date-banner"><div class="banner-emoji">${specialDate.emoji}</div><div class="banner-text">${specialDate.text}</div></div>`;
+}
+
+document.getElementById('highscore-display').textContent = highscore;
+</script>
+</body>
+</html>
